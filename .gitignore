@@ -5,7 +5,6 @@ __pycache__/
 
 # Root-level generated output directories
 /logs/
-/figures/
 /recordings/**/*.png
 
 # Exclude all experiment run directories except the two final models
