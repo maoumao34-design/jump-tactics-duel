@@ -238,6 +238,8 @@ python train.py --timesteps 4000000 \
 
 训练曲线：前 200 episode 平均 return ≈ -8.3，末 1000 episode ≈ +13.8，末 100 episode ≈ +13.9（已收敛）。
 
+![Shooting model training curve](figures/training_curve.png)
+
 ### 5.2 移动模型（三阶段链，约 2.5M 有效步）
 
 最终移动 PPO 由三段训练链首尾相接产生，均使用 4M 射击模型作为 `--freeze-attack-model`。
@@ -280,6 +282,8 @@ python train.py --timesteps 1000000 \
 ```
 
 训练曲线（三段拼接，x 轴为累计 episode）：
+
+![Move PPO three-stage training chain](figures/curve_full_movement_3stages.png)
 
 | Stage | Run ID | 前 200 ep 均值 | 末 1000 ep 均值 |
 |-------|--------|----------------|-----------------|
