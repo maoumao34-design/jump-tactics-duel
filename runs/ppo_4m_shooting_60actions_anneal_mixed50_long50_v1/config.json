@@ -1,0 +1,119 @@
+{
+  "run_dir": "F:\\NTUlearn\\CA6126-REINFORCEMENT LEARNING\\assignment\\jump_tactics_duel\\runs\\ppo_4m_shooting_60actions_anneal_mixed50_long50_v1",
+  "algorithm": "PPO",
+  "policy": "MlpPolicy",
+  "total_timesteps_requested": 4000000,
+  "seed": 0,
+  "device": "cpu",
+  "opponent_policy": "random",
+  "opponent_randomness": 0.0,
+  "training_stage": "shooting",
+  "shooting_scenario": "mixed",
+  "long_range_ratio": 0.5,
+  "long_range_direction": "random",
+  "load_model": null,
+  "observation_space": {
+    "type": "Box",
+    "shape": [
+      13
+    ],
+    "features": [
+      "blue_x / WIDTH",
+      "blue_y / HEIGHT",
+      "red_x / WIDTH",
+      "red_y / HEIGHT",
+      "blue_hp / MAX_HP",
+      "red_hp / MAX_HP",
+      "(red_x - blue_x) / WIDTH",
+      "(red_y - blue_y) / HEIGHT",
+      "distance(blue, red) / WIDTH",
+      "sin(relative_angle)",
+      "cos(relative_angle)",
+      "turn_count / MAX_TURNS",
+      "phase_flag (-1 move, +1 attack)"
+    ]
+  },
+  "action_space": {
+    "type": "Discrete",
+    "n": 60,
+    "design": "phase-based; move phase maps action modulo move action count, attack phase maps action to attack angle and charge",
+    "move_action_count": 60,
+    "attack_action_count": 60,
+    "red_full_action_count": 3600,
+    "red_opponent_design": "internal phase-based v2; Red chooses from all move actions, then all attack actions from the post-move position",
+    "move_angles": [
+      20.0,
+      45.0,
+      60.0,
+      70.0,
+      80.0,
+      100.0,
+      110.0,
+      120.0,
+      135.0,
+      160.0
+    ],
+    "move_charges": [
+      0.20000000298023224,
+      0.3499999940395355,
+      0.5,
+      0.6499999761581421,
+      0.800000011920929,
+      0.949999988079071
+    ],
+    "attack_angles": [
+      20.0,
+      45.0,
+      60.0,
+      70.0,
+      80.0,
+      100.0,
+      110.0,
+      120.0,
+      135.0,
+      160.0
+    ],
+    "attack_charges": [
+      0.20000000298023224,
+      0.3499999940395355,
+      0.5,
+      0.6499999761581421,
+      0.800000011920929,
+      0.949999988079071
+    ]
+  },
+  "reward_design": {
+    "step_penalty": -0.05,
+    "move_phase_reward": 0.0,
+    "blue_damage_reward": "+1.0 per damage dealt",
+    "blue_self_damage_attack_penalty": "-1.0 per self damage",
+    "blue_self_damage_move_credit_penalty": "-3.0 per self damage",
+    "red_damage_penalty": "-1.0 per damage received",
+    "red_self_damage_bonus": "+1.0 per red self damage",
+    "reward_credit_assignment": "blue hit/miss quality is attack_reward; blue self-damage and red counterattack damage/miss are move_credit_reward",
+    "self_damage_scale": 0.4,
+    "blue_no_damage_penalty": "distance-shaped from 0 to -4.0 by miss distance",
+    "blue_no_damage_max_penalty": -4.0,
+    "blue_no_damage_max_penalty_distance": 800.0,
+    "blue_miss_distance": "explosion/final projectile point distance to red; near-miss still uses min trajectory distance",
+    "blue_out_of_bounds_or_expired_penalty": 0.0,
+    "blue_terrain_miss_penalty": -2.0,
+    "near_miss_radius": 168.0,
+    "near_miss_radius_formula": "56 * 3.0",
+    "blue_near_miss_reward": "up to +2.0 when missed projectile passes near red",
+    "red_out_of_bounds_or_expired_bonus": 1.0,
+    "red_terrain_miss_bonus": 0.5,
+    "blue_win_reward": "20.0 + blue_hp * 0.3",
+    "blue_loss_penalty": "-20.0 - red_hp * 0.3",
+    "timeout_hp_diff_bonus": "clip((blue_hp - red_hp) / 10, -10, 10)"
+  },
+  "ppo_parameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 2048,
+    "batch_size": 256,
+    "gamma": 0.99,
+    "ent_coef": 1.0,
+    "ent_coef_schedule": "1.0 -> 0.05 over 2000000 steps"
+  },
+  "tensorboard_enabled": false
+}

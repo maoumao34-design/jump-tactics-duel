@@ -1,0 +1,21 @@
+{
+  "episodes": 100,
+  "win_rate": 0.17,
+  "draw_rate": 0.0,
+  "avg_return": -34.19499999999999,
+  "avg_turns": 4.28,
+  "avg_blue_hp": 2.75,
+  "avg_red_hp": 20.64,
+  "model_path": "runs\\ppo_from1m_vs_scripted_frozen_v2\\models\\ppo_jump_tactics_duel.zip",
+  "seed": 2000,
+  "deterministic": true,
+  "opponent_policy": "scripted",
+  "opponent_randomness": 0.0,
+  "training_stage": "full",
+  "shooting_scenario": "mixed",
+  "long_range_ratio": 0.0,
+  "long_range_direction": "random",
+  "scripted_move_search_size": 15,
+  "scripted_attack_search_size": 15,
+  "freeze_attack_model": "runs\\ppo_4m_shooting_60actions_anneal_mixed50_long50_v1\\models\\ppo_jump_tactics_duel.zip"
+}

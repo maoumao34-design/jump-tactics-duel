@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Root-level generated output directories
+/logs/
+/figures/
+/recordings/
+
+# Exclude all experiment run directories except the two final models
+runs/*
+!runs/ppo_from1m_vs_scripted_frozen_v2
+!runs/ppo_4m_shooting_60actions_anneal_mixed50_long50_v1
+
+# Skip the large training log for the 4M shooting run (~16 MB .npy)
+runs/ppo_4m_shooting_60actions_anneal_mixed50_long50_v1/logs/

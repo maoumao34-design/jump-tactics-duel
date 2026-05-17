@@ -1,0 +1,21 @@
+{
+  "episodes": 100,
+  "win_rate": 0.03,
+  "draw_rate": 0.0,
+  "avg_return": -139.0917580737087,
+  "avg_turns": 5.04,
+  "avg_blue_hp": 0.82,
+  "avg_red_hp": 63.61,
+  "model_path": "runs\\ppo_from1m_vs_scripted_frozen_v2\\models\\ppo_jump_tactics_duel.zip",
+  "seed": 2000,
+  "deterministic": true,
+  "opponent_policy": "scripted",
+  "opponent_randomness": 0.0,
+  "training_stage": "full",
+  "shooting_scenario": "mixed",
+  "long_range_ratio": 0.0,
+  "long_range_direction": "random",
+  "scripted_move_search_size": 15,
+  "scripted_attack_search_size": 5,
+  "freeze_attack_model": null
+}
