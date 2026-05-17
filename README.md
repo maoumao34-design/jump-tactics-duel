@@ -483,10 +483,4 @@ python human_vs_agent.py `
 
 依赖：`pygame`、`gymnasium`、`stable-baselines3`（与训练环境相同）。
 
-## 后续计划
-
-后续还需要实现：
-
-- random agent 和 trained agent 的视频录制（人机定稿组合见上节，可用于对比演示）。
-- 视频导出脚本，用于生成提交材料中的 random agent 和 trained agent 对比视频。
 
