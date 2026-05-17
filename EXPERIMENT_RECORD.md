@@ -114,20 +114,22 @@ python human_vs_agent.py `
 | 出生点 / 蓝随机一跳 + 红 move30 + **独立**随机一枪 MC | P(有伤害)约 **2%～6%**（`sample_random_red_attack.py`）；与对局的差距含 **走位为固定 X 优化**（§4.2.1），勿与「同一站位下重抽 60」混读。 |
 | 仅改 move/attack 搜索规模（快测） | move=1, attack=1 → 红炮弱；move=30, attack=1 → 极强；move=30, attack=30 → 射击再多候选择优，接近炮炮中。 |
 
-**结论**：体感「move=30 时 attack=1 仍很准」，主因在默认 `search` 路径下：**移动评分阶段会插入完整攻击模拟**；且在 **`predicted_distance <= precision_range` 的常见路径下**，RNG 在每轮走位候选前被复位，使 **同一发抽样攻击 X**（`attack_search_size==1`）在多个落点上被评审，走位选择为 **X** 效劳，末尾 `_scripted_attack_action` 再从同一快照抽到 **同一个 X**。再叠加距离等启发分项，表现力会强于「走位与枪口彼此独立 Uniform」的心智模型。长跳 `_apply_move_noise` 会令评分用 id 与最终首抽可能出现偏差——属实现细节边界。旧版 `_scripted_action` 仍为死代码。**报告可写**：两阶段接口下，RNG 存档与 `_score_best_scripted_attack_opportunity` 使走位与开火 **统计上耦合**；须在实验叙事中区分 `search` / `uniform`。
+**结论**：体感「move=30 时 attack=1 仍很准」，主因在默认 `search` 路径下：**移动评分阶段会插入完整攻击模拟**；且在 **`predicted_distance <= precision_range` 的常见路径下**，RNG 在每轮走位候选前被复位，使 **同一发抽样攻击 X**（`attack_search_size==1`）在多个落点上被评审，走位选择为 **X** 效劳，末尾 `_scripted_attack_action` 再从同一快照抽到 **同一个 X**。再叠加距离等启发分项，表现力会强于「走位与枪口彼此独立 Uniform」的心智模型。长跳 `_apply_move_noise` 会令评分用 id 与最终首抽可能出现偏差——属实现细节边界。旧版 `_scripted_action` 仍为死代码。（此耦合机制已记入报告第 3.5 节，以及 §4.6 关于 30/1 vs 10/10 的强度对比说明。）
 
 ### 4.4 对比视频（定稿素材）
 
-**日期**：2026-05-15  
+**日期**：2026-05-15，录制命令见 §4.7。
 
-**红方统一**：`scripted`，`--scripted-move-search-size 10`，`--scripted-attack-search-size 10`。
+**红方统一**：`scripted`，`--scripted-move-search-size 10`，`--scripted-attack-search-size 10`，种子 2000/2001/2002（三集）。
 
-| 视频 | 蓝方 | 录制方式 | 主观效果 |
+| 视频 | 蓝方 | 文件路径 | 主观效果 |
 |------|------|----------|----------|
-| Trained vs scripted | 1M 移动 PPO + 4M 冻结射击 PPO | `watch_agent.py` + `--freeze-attack-model` | 有来有回，适合展示「学会对战」 |
-| Random vs scripted | 随机策略 | `watch_agent.py`（或同类观战入口） | 明显更弱，与上片形成对比 |
+| PPO vs scripted | 1M 移动 PPO + 4M 冻结射击 PPO | `recordings/match_move10_attack10/ep000_seed2000.mp4`（+ ep001/ep002） | 有来有回，主动拉距约 300px，命中率明显高于 random |
+| Random vs scripted | 均匀随机策略 | `recordings/random_vs_scripted_move10_attack10/ep000_seed2000.mp4`（+ ep001/ep002） | 频繁自伤或打墙，约 6 回合被歼灭 |
 
-上述 PPO 片与下文 **§4.5 定量评估（freeze 同款栈）** 一致；报告写胜率时请引用 **27%** 一行，勿与「仅主 PPO、无 freeze」的 1% 混淆。
+两组视频使用**相同种子和相同红方参数**，红方行为完全一致，差异完全来自蓝方策略。
+
+**胜率**：PPO（冻结射击）vs scripted 10/10 = **27%**；"仅主 PPO、无 freeze" = **1%**；Random = **0%**（详见 §4.6）。
 
 ### 4.5 试玩与主观评价（终端 + 本地测试）
 
@@ -140,20 +142,23 @@ python human_vs_agent.py `
 
 ### 4.6 定量评估（`evaluate.py`，100 局，seed=2000）
 
-红方均为 **scripted 10/10**。蓝方主模型：`ppo_from1m_vs_scripted_frozen_v2/models/ppo_jump_tactics_duel.zip`。
+红方均为 **scripted 10/10**（除非另注）。蓝方主模型：`ppo_from1m_vs_scripted_frozen_v2/models/ppo_jump_tactics_duel.zip`。
 
-| 文件 | scripted | 蓝方射击 | 蓝胜率 | 平局 | avg return | avg 回合 | avg 蓝 HP | avg 红 HP |
-|------|----------|----------|--------|------|------------|----------|-----------|-----------|
-| **`evaluation_scripted10x10_freeze4m_seed2000.json`** | 10 / 10 | **4M 冻结 PPO**（与观战/提交视频一致） | **27%** (27/100) | 0% | -20.7 | 4.64 | 5.8 | 14.4 |
-| `evaluation_scripted10x10_seed2000.json` | 10 / 10 | 主 PPO 兼管射击（无 freeze） | **1%** (1/100) | 0% | -149.4 | 4.74 | 0.4 | 69.0 |
-| `evaluation.json` | 15 / 5 | 主 PPO（无 freeze） | **3%** | 0% | -139.1 | 5.04 | 0.8 | 63.6 |
-| `evaluation_scripted15_freeze4m_seed2000.json` | 15 / 15 | 4M 冻结（**蓝方**射击为冻结 PPO；红方仍 scripted 15 候选搜索）| （见文件） | — | — | — | — | — |
+| 蓝方策略 | 红方 | 蓝胜率 | avg return | avg 回合 | avg 蓝 HP | avg 红 HP | 来源文件 |
+|---------|------|--------|------------|----------|-----------|-----------|---------|
+| **PPO 移动 + 4M 冻结射击**（视频同款） | scripted 10/10 | **27%** | -20.7 | 4.64 | 5.8 | 14.4 | `evaluation_scripted10x10_freeze4m_seed2000.json` |
+| PPO 移动 + 自身射击（无 freeze） | scripted 10/10 | **1%** | -149.4 | 4.74 | 0.4 | 69.0 | `evaluation_scripted10x10_seed2000.json` |
+| PPO 移动（无 freeze） | scripted 15/5 | **3%** | -139.1 | 5.04 | 0.8 | 63.6 | `evaluation.json` |
+| PPO 移动 + 4M 冻结射击 | scripted 15/15 | （见文件） | — | — | — | — | `evaluation_scripted15_freeze4m_seed2000.json` |
+| **Random baseline** | scripted 10/10 | **0%** | -217.8 | 6.21 | 0.0 | 92.6 | — |
+| Random vs Random（对照） | random | **52%** | -291.8 | 28.3 | — | — | — |
 
-**解读（提交视频配套数字）**：
+**解读**：
 
-- 与观战同款栈下，蓝方对 scripted 10/10 胜率 **27%**，红方约 **73%**；说明 trained 能抗衡中等强度 scripted，但未碾压。
-- 若不加载冻结射击，同一红方下蓝方仅 **1%** 胜率，说明 **4M 射击头** 对完整对局表现至关重要。
-- 报告叙述建议：「Random agent 视频体感极弱；PPO（移动 + 冻结射击）约三成胜率，与观战一致。」
+- 与演示视频同款栈（PPO + 冻结射击 vs scripted 10/10）胜率 **27%**。
+- 4M 射击头对完整对局至关重要：去掉 freeze 后胜率跌至 **1%**。
+- Random vs scripted 10/10 = **0%**，Random vs Random ≈ **52%**（接近随机对折，验证 random baseline 校准正常）。
+- scripted 10/10 对 random 蓝方的 61% 命中率来自 §4.2.1 的 RNG 耦合，并非单纯搜索能力。
 
 ### 4.7 当前推荐命令（观战：蓝冻结射击 + 红 scripted 10/10）
 
@@ -200,15 +205,125 @@ python evaluate.py `
   --output-json ".\runs\ppo_from1m_vs_scripted_frozen_v2\evaluation_scripted10x10_freeze4m_seed2000.json"
 ```
 
-### 4.8 待办 / 可选补实验
+### 4.8 实验完成状态（定稿）
 
 - [x] 对 **move=10, attack=10** 跑 `evaluate.py`（100 ep）→ `evaluation_scripted10x10_freeze4m_seed2000.json` / `evaluation_scripted10x10_seed2000.json`。
-- [x] 报告对比视频：PPO vs scripted 10/10、Random vs scripted 10/10（§4.4）。
-- [ ] 试玩 **move=30, attack=15** 并记录主观难度。
-- [ ] 可选补录：move=1/1 vs move=10/10 vs move=30/30 短视频。
+- [x] 对比视频：PPO vs scripted 10/10、Random vs scripted 10/10（seeds 2000/2001/2002，§4.4）。
+- [x] 三阶段移动 PPO 训练链（Stage A 自对弈 → Stage B/C vs scripted frozen，见 §5）。
+- [x] 人机对战试玩，确认蓝方 PPO 能稳定击败设计者本人（报告第 6.5 节）。
+- [~] 试玩 **move=30, attack=15**：提交前未完成，已跳过。
+- [~] 补录 move=1/1 vs move=10/10 vs move=30/30 短视频：提交前未完成，已跳过。
 
-## 5. 交叉引用
+## 5. 完整训练链（最终两个模型）
+
+### 5.1 射击模型（单次 4M 步，从零开始）
+
+| 项目 | 设定 |
+|------|------|
+| Run ID | `ppo_4m_shooting_60actions_anneal_mixed50_long50_v1` |
+| 起点 | 从零训练（无 `--load-model`） |
+| 总步数 | 4,000,000 |
+| `training_stage` | `shooting`（每 episode 直接从 attack phase 开始，红方不行动） |
+| 采样方案 | `--shooting-scenario mixed --long-range-ratio 0.5`：50% 全平台随机 + 50% 强制左右远距离 |
+| 熵退火 | 1.0 → 0.05，线性，前 2M 步 |
+| 其他超参 | `lr=3e-4, n_steps=2048, batch=256, gamma=0.99` |
+
+```bash
+python train.py --timesteps 4000000 \
+  --run-id ppo_4m_shooting_60actions_anneal_mixed50_long50_v1 \
+  --training-stage shooting \
+  --shooting-scenario mixed --long-range-ratio 0.5 --long-range-direction random \
+  --ent-coef-start 1.0 --ent-coef-end 0.05 --ent-coef-anneal-steps 2000000
+```
+
+训练曲线：前 200 episode 平均 return ≈ -8.3，末 1000 episode ≈ +13.8，末 100 episode ≈ +13.9（已收敛）。
+
+### 5.2 移动模型（三阶段链，约 2.5M 有效步）
+
+最终移动 PPO 由三段训练链首尾相接产生，均使用 4M 射击模型作为 `--freeze-attack-model`。
+
+**Stage A — 自对弈预热（1M 步，取 500k checkpoint）**
+
+```bash
+python train.py --timesteps 1000000 \
+  --run-id ppo_1m_selfplay_net_damage_v1 \
+  --training-stage full --opponent-policy selfplay \
+  --freeze-attack-model runs/ppo_4m_shooting_60actions_anneal_mixed50_long50_v1/models/ppo_jump_tactics_duel.zip \
+  --ent-coef-start 1.0 --ent-coef-end 0.05 --ent-coef-anneal-steps 500000 \
+  --checkpoint-interval 100000 --eval-episodes 50
+```
+
+> 取 `checkpoints/step_500000.zip`（1M 末权重倾向对称行为，500k 多样性更好）。
+
+**Stage B — 首段 vs Scripted（1M 步）**
+
+```bash
+python train.py --timesteps 1000000 \
+  --run-id ppo_from500k_vs_scripted_frozen_v1 \
+  --training-stage full --opponent-policy scripted \
+  --load-model runs/ppo_1m_selfplay_net_damage_v1/checkpoints/step_500000.zip \
+  --freeze-attack-model runs/ppo_4m_shooting_60actions_anneal_mixed50_long50_v1/models/ppo_jump_tactics_duel.zip \
+  --ent-coef-start 0.4 --ent-coef-end 0.05 --ent-coef-anneal-steps 500000 \
+  --checkpoint-interval 100000 --eval-episodes 50
+```
+
+**Stage C — 二段 vs Scripted（1M 步，最终模型）**
+
+```bash
+python train.py --timesteps 1000000 \
+  --run-id ppo_from1m_vs_scripted_frozen_v2 \
+  --training-stage full --opponent-policy scripted \
+  --load-model runs/ppo_from500k_vs_scripted_frozen_v1/models/ppo_jump_tactics_duel.zip \
+  --freeze-attack-model runs/ppo_4m_shooting_60actions_anneal_mixed50_long50_v1/models/ppo_jump_tactics_duel.zip \
+  --ent-coef-start 0.2 --ent-coef-end 0.05 --ent-coef-anneal-steps 500000 \
+  --checkpoint-interval 100000 --eval-episodes 50
+```
+
+训练曲线（三段拼接，x 轴为累计 episode）：
+
+| Stage | Run ID | 前 200 ep 均值 | 末 1000 ep 均值 |
+|-------|--------|----------------|-----------------|
+| A（自对弈） | `ppo_1m_selfplay_net_damage_v1` | +1.55 | +23.74 |
+| B（vs scripted #1） | `ppo_from500k_vs_scripted_frozen_v1` | -104.51 | -55.15 |
+| C（vs scripted #2，最终） | `ppo_from1m_vs_scripted_frozen_v2` | -56.78 | -41.99 |
+
+A→B 切换时 return 从 +24 跌到 -104，是换对手导致的预期暂降；B 段随后爬升约 +50；C 段热重启小幅回落后再爬约 +15。
+
+**注意**：`train.py` 的 `save_config()` 当前不保存 `--freeze-attack-model` 路径（config.json 中该字段为 null）。run id 中含 "frozen" 且 reward component 有 `net_damage_reward` 即表明使用了 freeze 模式。
+
+**Stage C checkpoint 评估（vs scripted 30，50 局）**：
+
+| 步数 | 胜率 | avg return |
+|------|------|------------|
+| 100k | 8% | -53.9 |
+| 200k | 2% | -55.4 |
+| 300k | 4% | -47.6 |
+| 400k | 6% | -47.6 |
+| 500k | 12% | -44.3 |
+| 600k | 8% | -42.4 |
+| 700k | 10% | -42.8 |
+| 800k | 12% | -41.3 |
+| **900k（最佳）** | **14%** | **-36.3** |
+| 1000k（最终） | 12% | -41.7 |
+
+评估对手为 scripted 30（训练时默认），最终演示对手为 scripted 10/10（更弱，故演示胜率 27% > 训练期 14%）。
+
+## 6. 定性行为对比（报告第 6.4 节）
+
+| 维度 | Random | PPO（最终） |
+|------|--------|-------------|
+| 蓄力选择 | 全范围均匀 | 集中在 0.5–0.8 中段 |
+| 角度选择 | 全范围均匀 | 集中在 60°/70°/80° 附近 |
+| 站位 | 常落角落或平台缝隙 | 主动维持与对方约 300px 距离 |
+| 自伤率 | 高（频繁落入自爆范围） | 明显更低 |
+| 平均回合数 | 6.21（被快速歼灭） | 4.64（主动击败对手） |
+
+人机对战试玩（设计者自玩）：设计者了解全部规则与奖励函数，仍无法稳定击败 PPO 栈；主要体现在 PPO 能稳定拉到有利距离、极少自伤、以及射击精度优于人类直觉。（详见报告第 6.5 节。）
+
+## 7. 交叉引用
 
 - 人机对战定稿：上文 §1；`README.md`「人机对战（Human vs Agent）实验定稿」。
+- 完整训练链与复现命令：上文 §5；报告第 4.8 节。
+- 定量评估与定性行为：上文 §4.6、§6；报告第 6.1、6.4 节。
 - 脚本参数：`watch_agent.py`、`evaluate.py`、`audit_red_attacks.py`、`human_vs_agent.py` 的 `--help`。
 - 站位锁定射击测试：`frozen_position_attack_test.py`。
